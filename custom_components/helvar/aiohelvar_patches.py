@@ -520,6 +520,13 @@ async def _reconnect_loop(router):
                 except Exception:  # noqa: BLE001
                     pass
                 router.connected = False
+                # Queries stuck on the dropped connection still hold slots of
+                # the query semaphore. connect() itself sends a query (C:107),
+                # so with all slots held it could never get one and every
+                # reconnect attempt timed out. Start with a fresh semaphore;
+                # the stuck queries release into the old one when they time out.
+                router._query_semaphore = asyncio.Semaphore(MAX_PARALLEL_QUERIES)
+                router.commands_received.clear()
                 await asyncio.wait_for(_orig_connect(router), 30)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning(
@@ -568,14 +575,27 @@ async def _stream_reader(self, reader):
     """aiohelvar's reader, plus C:151 handling, and it no longer dies on one bad line."""
     _LOGGER.info("Connected to Helvar router %s", self.host)
     parser = _router.CommandParser()
+    partial = b""
     while True:
         try:
             line = await reader.readuntil(_router.COMMAND_TERMINATOR)
+        except asyncio.LimitOverrunError as err:
+            # A reply longer than the StreamReader limit (64 KiB) - e.g. C:166
+            # (all scene names) on a site with many groups. readuntil() would
+            # raise forever and the reader used to die here, after which the
+            # router's send buffer filled up and it dropped the connection.
+            # Take what is buffered and keep reading until the terminator.
+            partial += await reader.read(err.consumed)
+            continue
         except (asyncio.IncompleteReadError, ConnectionError) as err:
             _LOGGER.warning("Helvar router %s closed the connection: %r", self.host, err)
             self.connected = False
             _schedule_reconnect(self)
             return
+        if partial:
+            line = partial + line
+            partial = b""
+            _LOGGER.debug("Received a %s byte reply from the router", len(line))
         for splitline in line.split(b"$"):
             if not splitline:
                 continue

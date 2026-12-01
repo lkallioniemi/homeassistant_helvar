@@ -12,6 +12,12 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.6
+- Replies longer than 64 KiB (C:166 scene names on large sites) no longer kill the reader.
+  Previously discovery stopped after the scene-name query and the router dropped the
+  connection.
+- Reconnecting no longer deadlocks when queries were stuck on the dropped connection.
+
 ### 0.6.5
 - Router replies with non-UTF-8 names (e.g. `Seinä`, `vihreä` from a Windows code page) are
   re-encoded before parsing. Previously they raised UnicodeDecodeError, were never matched to
