@@ -110,7 +110,19 @@ async def _query_group_last_scene(router, group_id):
     await router.groups.handle_scene_callback(scene_address, 10)
 
 
+# QUERY_LAST_SCENE_IN_GROUP (C:109) makes some routers stop answering and drop
+# the TCP connection ~27 s later - verified on a 910 with firmware 4.2.15 in a
+# two-router workgroup (a single ">V:2,C:109,G:601#" on a fresh connection).
+# Sending it at startup and after every reconnect turned that into an endless
+# reconnect loop. Off by default: the only loss is that group selects show no
+# scene until the next scene recall, which the router reports live anyway.
+QUERY_LAST_SCENES = False
+
+
 async def update_all_last_scenes(router):
+    if not QUERY_LAST_SCENES:
+        _LOGGER.debug("Skipping last-scene queries (C:109); see QUERY_LAST_SCENES")
+        return
     await asyncio.gather(
         *[
             _safe(_query_group_last_scene(router, gid), f"Last scene of group {gid}")
@@ -346,6 +358,9 @@ async def get_scenes(router, groups):
         if ":" not in part:
             continue
         address, name = part.split(":", 1)
+        # Entries are separated by ",@" - splitting on "@" leaves a trailing
+        # comma on every name but the last.
+        name = name.rstrip(",").strip()
         try:
             scene_address = SceneAddress(*[int(a) for a in address.split(".")])
         except (TypeError, ValueError):

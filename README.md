@@ -12,6 +12,12 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.7
+- No more "last scene in group" queries (C:109) at startup or after a reconnect. On a 910 with
+  firmware 4.2.15 a single C:109 makes the router stop answering and drop the connection.
+  Set `QUERY_LAST_SCENES = True` in `aiohelvar_patches.py` to re-enable.
+- Scene names no longer end in a stray comma (C:166 entries are separated by `,@`).
+
 ### 0.6.6
 - Replies longer than 64 KiB (C:166 scene names on large sites) no longer kill the reader.
   Previously discovery stopped after the scene-name query and the router dropped the
