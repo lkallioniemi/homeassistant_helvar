@@ -12,6 +12,11 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.8
+- Plain DALI ballasts (DALI device type 0, raw type 1) get a light entity again. aiohelvar 0.9.8
+  decoded them as an unknown type, which this fork treats as a virtual switch.
+- Weather-station inputs are only polled when their input device exists on the router.
+
 ### 0.6.7
 - No more "last scene in group" queries (C:109) at startup or after a reconnect. On a 910 with
   firmware 4.2.15 a single C:109 makes the router stop answering and drop the connection.

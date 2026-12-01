@@ -100,8 +100,16 @@ class HelvarInputCoordinator(DataUpdateCoordinator[dict[str, int | None]]):
 
 async def async_get_coordinators(hass, entry, kinds: set[str]) -> list[HelvarInputCoordinator]:
     """Create and refresh one coordinator per poll interval for the given kinds."""
+    # INPUTS describe one installation's weather station. Only poll the ones
+    # whose input device actually exists on this router, so other sites don't
+    # get failing sensors and an error in the log every minute.
+    router = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    devices = getattr(getattr(getattr(router, "api", None), "devices", None), "devices", {})
+    present = {str(address).lstrip("@") for address in devices}
     by_interval: dict[int, list[AnalogueInput]] = {}
     for item in INPUTS:
+        if item.address.rsplit(".", 1)[0] not in present:
+            continue
         if item.kind in kinds:
             by_interval.setdefault(item.interval, []).append(item)
     coordinators = []

@@ -678,6 +678,12 @@ EXTRA_DIGIDIM_TYPES = {
 def _add_device_types():
     from aiohelvar import static as _static
 
+    # DALI device type 0 is "fluorescent lamps" (IEC 62386-201), but
+    # aiohelvar 0.9.8's table starts at 1. Plain DALI ballasts (raw type 1 =
+    # protocol 0x01, DALI type 0x00) were decoded as UNKNOWN_DALI_TYPE and
+    # then skipped as "virtual switches" - on one site 75 of 97 lamps.
+    _static.DALI_TYPES.setdefault(0, "Fluorescent lamps")
+
     for (a, b, c), (part, name, is_load) in EXTRA_DIGIDIM_TYPES.items():
         key = _static.h_2_d(a, b, c)
         if key not in _static.DIGIDIM_TYPES:
