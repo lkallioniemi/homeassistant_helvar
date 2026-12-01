@@ -543,6 +543,27 @@ async def _reconnect(self):
     _schedule_reconnect(self)
 
 
+def _to_utf8(raw: bytes) -> bytes:
+    """Re-encode a router line as UTF-8 for aiohelvar 0.9.8's parser.
+
+    Routers configured with Designer on Windows send names in a single-byte
+    code page, e.g. b"807 Sein\xe4 JK01" for "Seinä". aiohelvar 0.9.8 decodes
+    strictly as UTF-8, so such replies raised UnicodeDecodeError, were never
+    matched to their query, and each one held a query slot until the 30 s
+    timeout - discovery stalled on sites with Finnish/Swedish/German names.
+    """
+    try:
+        raw.decode("utf-8")
+        return raw
+    except UnicodeDecodeError:
+        pass
+    try:
+        text = raw.decode("cp1252")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+    return text.encode("utf-8")
+
+
 async def _stream_reader(self, reader):
     """aiohelvar's reader, plus C:151 handling, and it no longer dies on one bad line."""
     _LOGGER.info("Connected to Helvar router %s", self.host)
@@ -558,6 +579,7 @@ async def _stream_reader(self, reader):
         for splitline in line.split(b"$"):
             if not splitline:
                 continue
+            splitline = _to_utf8(splitline)
             try:
                 if _handle_input_reply(self, splitline):
                     continue

@@ -12,6 +12,11 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.5
+- Router replies with non-UTF-8 names (e.g. `Seinä`, `vihreä` from a Windows code page) are
+  re-encoded before parsing. Previously they raised UnicodeDecodeError, were never matched to
+  their query and stalled group/device discovery.
+
 ### 0.6.4
 - `helvar_level_corrected` is only fired after a scene recall. After a direct level or
   proportion command (e.g. a panel "on" button or a motion sensor timing out) Home Assistant
