@@ -12,6 +12,10 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.9
+- Weather-station sensors created by earlier versions on sites without that station are removed
+  from the entity registry, together with the empty "Helvar weerstation" device.
+
 ### 0.6.8
 - Plain DALI ballasts (DALI device type 0, raw type 1) get a light entity again. aiohelvar 0.9.8
   decoded them as an unknown type, which this fork treats as a virtual switch.

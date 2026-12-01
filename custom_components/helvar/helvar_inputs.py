@@ -98,6 +98,25 @@ class HelvarInputCoordinator(DataUpdateCoordinator[dict[str, int | None]]):
         return result
 
 
+def _remove_stale_input(hass, entry, item: AnalogueInput) -> None:
+    """Drop the entity (and the empty weather-station device) left behind by
+    versions that created weather-station sensors on every site."""
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    ent_reg = er.async_get(hass)
+    unique_id = f"{item.address}-input-{item.key}"
+    for platform in ("sensor", "binary_sensor"):
+        entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
+        if entity_id:
+            _LOGGER.info("Removing %s: input %s is not on this router", entity_id, item.address)
+            ent_reg.async_remove(entity_id)
+
+    dev_reg = dr.async_get(hass)
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}-weatherstation")})
+    if device and not er.async_entries_for_device(ent_reg, device.id, include_disabled_entities=True):
+        dev_reg.async_remove_device(device.id)
+
+
 async def async_get_coordinators(hass, entry, kinds: set[str]) -> list[HelvarInputCoordinator]:
     """Create and refresh one coordinator per poll interval for the given kinds."""
     # INPUTS describe one installation's weather station. Only poll the ones
@@ -109,6 +128,7 @@ async def async_get_coordinators(hass, entry, kinds: set[str]) -> list[HelvarInp
     by_interval: dict[int, list[AnalogueInput]] = {}
     for item in INPUTS:
         if item.address.rsplit(".", 1)[0] not in present:
+            _remove_stale_input(hass, entry, item)
             continue
         if item.kind in kinds:
             by_interval.setdefault(item.interval, []).append(item)
