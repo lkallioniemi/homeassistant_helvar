@@ -12,6 +12,10 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.10
+- Keep-alive every 10 s instead of 120 s. A 910 on firmware 4.2.15 closes a TCP connection
+  after ~25 s without traffic, which caused a disconnect/reconnect every half minute.
+
 ### 0.6.9
 - Weather-station sensors created by earlier versions on sites without that station are removed
   from the entity registry, together with the empty "Helvar weerstation" device.

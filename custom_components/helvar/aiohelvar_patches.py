@@ -33,6 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 
 _PATCHED = False
 MAX_PARALLEL_QUERIES = 8
+KEEP_ALIVE_PERIOD = 10  # seconds; must stay well below the router's ~25 s idle timeout
 
 
 class _ExpectedRouterErrors(logging.Filter):
@@ -110,12 +111,13 @@ async def _query_group_last_scene(router, group_id):
     await router.groups.handle_scene_callback(scene_address, 10)
 
 
-# QUERY_LAST_SCENE_IN_GROUP (C:109) makes some routers stop answering and drop
-# the TCP connection ~27 s later - verified on a 910 with firmware 4.2.15 in a
-# two-router workgroup (a single ">V:2,C:109,G:601#" on a fresh connection).
-# Sending it at startup and after every reconnect turned that into an endless
-# reconnect loop. Off by default: the only loss is that group selects show no
-# scene until the next scene recall, which the router reports live anyway.
+# QUERY_LAST_SCENE_IN_GROUP (C:109) gets no answer from some routers - a 910
+# with firmware 4.2.15 in a two-router workgroup never replied to
+# ">V:2,C:109,G:601#" (the connection was then closed by the router's idle
+# timeout, see KEEP_ALIVE_PERIOD). Each unanswered query holds a query slot
+# for 30 s, so asking for all groups stalled startup. Off by default: the only
+# loss is that group selects show no scene until the next scene recall, which
+# the router reports live anyway.
 QUERY_LAST_SCENES = False
 
 
@@ -696,6 +698,12 @@ def apply():
     if _PATCHED:
         return
     _add_device_types()
+    # Some routers (a 910 on firmware 4.2.15) close a TCP connection that has
+    # been idle for ~25 s. aiohelvar 0.9.8 only sends its keep-alive (C:185,
+    # router time) every 120 s, so a quiet connection was dropped and
+    # re-opened every half minute. _keep_alive() reads this module global on
+    # every loop, so lowering it here is enough.
+    _router.KEEP_ALIVE_PERIOD = KEEP_ALIVE_PERIOD
     _router.Router.__init__ = _router_init
     _router.Router._stream_reader = _stream_reader
     _router.Router._stream_writer = _stream_writer
