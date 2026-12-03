@@ -29,6 +29,16 @@ class TestHelvarLight:
         light = HelvarLight(mock_device, mock_router)
         assert light.name == "Test Light"
 
+    @pytest.mark.parametrize(
+        ("state", "available"),
+        [(0, True), ("0", True), (4, False), ("4", False), (6, False), (2, True), (None, True)],
+    )
+    def test_available_follows_missing_flag(self, mock_device, mock_router, state, available):
+        """A device the router reports as missing (flag 0x04) is unavailable."""
+        mock_device.state = state
+        light = HelvarLight(mock_device, mock_router)
+        assert light.available is available
+
     def test_brightness(self, mock_device, mock_router):
         """Test brightness property."""
         light = HelvarLight(mock_device, mock_router)

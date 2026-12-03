@@ -51,6 +51,9 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     router.async_when_ready(_add)
 
 
+NS_MISSING = 0x00000004  # HelvarNet device state flag: device not present
+
+
 class HelvarLight(LightEntity):
     """Representation of a Helvar Light."""
 
@@ -93,6 +96,21 @@ class HelvarLight(LightEntity):
     def name(self):
         """Return the display name of this light."""
         return self.device.name
+
+    @property
+    def available(self):
+        """Unavailable while the router reports the device as missing.
+
+        A device that is still configured in Designer but no longer answers on
+        the DALI bus (e.g. a replaced fitting) keeps state flag NSMissing
+        (0x04); commands to it are silently dropped. The state is re-read every
+        few minutes (helvar_events.poll_states), so a device that comes back
+        becomes available again on its own.
+        """
+        try:
+            return not int(self.device.state or 0) & NS_MISSING
+        except (TypeError, ValueError):
+            return True
 
     @property
     def brightness(self):

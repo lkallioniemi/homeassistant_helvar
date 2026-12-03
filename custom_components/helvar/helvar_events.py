@@ -170,6 +170,14 @@ async def async_setup_events(hass: HomeAssistant, entry, helvar_router):
                 flags = int(response.result)
             except (TypeError, ValueError):
                 continue
+            # Keep the device's state current so light entities can follow it
+            # (e.g. go unavailable while the device is reported missing).
+            try:
+                current = int(device.state or 0)
+            except (TypeError, ValueError):
+                current = None
+            if current != flags:
+                await api.devices.update_device_state(address, flags)
             key = str(address)
             previous = last_state.get(key)
             last_state[key] = flags

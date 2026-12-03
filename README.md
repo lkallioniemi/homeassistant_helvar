@@ -12,6 +12,11 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.11
+- Lights the router reports as missing (state flag 0x04, e.g. fittings replaced but still in the
+  Designer configuration) are shown as unavailable. The state is re-read every 5 minutes, so a
+  device that comes back becomes available again by itself.
+
 ### 0.6.10
 - Keep-alive every 10 s instead of 120 s. A 910 on firmware 4.2.15 closes a TCP connection
   after ~25 s without traffic, which caused a disconnect/reconnect every half minute.
