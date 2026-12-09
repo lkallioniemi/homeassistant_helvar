@@ -36,7 +36,20 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         #     for group in router.api.groups.groups.values()
         # )
 
-        from .device_kinds import is_light
+        from homeassistant.helpers import entity_registry as er
+
+        from .device_kinds import is_light, is_relay
+
+        # Relay units used to be added as lights; they are switches now.
+        ent_reg = er.async_get(hass)
+        for device in router.api.devices.devices.values():
+            if is_relay(device):
+                stale = ent_reg.async_get_entity_id(
+                    "light", HELVAR_DOMAIN, f"{device.address}-light"
+                )
+                if stale:
+                    _LOGGER.info("Removing %s: relay units are switches now", stale)
+                    ent_reg.async_remove(stale)
 
         devices = [
             HelvarLight(device, router)

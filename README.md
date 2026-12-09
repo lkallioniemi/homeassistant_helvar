@@ -12,6 +12,10 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.13
+- Relay units (492, 498, 458/SW8) are on/off switches instead of dimmable lights; their old
+  light entities are removed. Switches are unavailable while the router reports them missing.
+
 ### 0.6.12
 - Occupancy binary sensors for Helvar PIRs and multisensors (311/312/320/321). After discovery,
   subdevices 1-4 of each reachable sensor are probed with C:151; every subdevice that answers

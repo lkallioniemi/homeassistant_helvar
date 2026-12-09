@@ -18,5 +18,18 @@ def is_virtual_switch(device) -> bool:
     return device.protocol == "DALI" and device.type == UNKNOWN_DALI_TYPE
 
 
+# DIGIDIM relay outputs: on/off loads (e.g. a meeting room's cooling), not lamps.
+RELAY_PARTS = {"492", "498", "458/SW8"}
+
+
+def is_relay(device) -> bool:
+    part = getattr(getattr(device, "type", None), "part_number", None)
+    return device.protocol == "DIGIDIM" and part in RELAY_PARTS
+
+
+def is_switch(device) -> bool:
+    return is_virtual_switch(device) or is_relay(device)
+
+
 def is_light(device) -> bool:
-    return device.is_load and not is_blind(device) and not is_virtual_switch(device)
+    return device.is_load and not is_blind(device) and not is_switch(device)

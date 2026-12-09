@@ -1,10 +1,11 @@
-"""Virtual Helvar on/off devices (e.g. "V: Status Weerstation") as switches."""
+"""Helvar on/off devices as switches: relay units (492/498/458-SW8) and virtual
+on/off devices (e.g. "V: Status Weerstation")."""
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
 
 from .const import DOMAIN
-from .device_kinds import is_virtual_switch
+from .device_kinds import is_switch
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -16,14 +17,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
         async_add_entities(
             HelvarSwitch(device, router)
             for device in router.api.devices.devices.values()
-            if is_virtual_switch(device)
+            if is_switch(device)
         )
 
     router.async_when_ready(_add)
 
 
+NS_MISSING = 0x00000004  # HelvarNet device state flag: device not present
+
+
 class HelvarSwitch(SwitchEntity):
-    """A virtual Helvar device used as an on/off status."""
+    """A Helvar relay or virtual device used as an on/off switch."""
 
     def __init__(self, device, router) -> None:
         self.router = router
@@ -42,7 +46,13 @@ class HelvarSwitch(SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return bool(getattr(self.router.api, "connected", True))
+        """Unavailable while disconnected or while the router reports the device missing."""
+        if not getattr(self.router.api, "connected", True):
+            return False
+        try:
+            return not int(self.device.state or 0) & NS_MISSING
+        except (TypeError, ValueError):
+            return True
 
     @property
     def is_on(self):
