@@ -674,6 +674,8 @@ async def _initialize(self):
 EXTRA_DIGIDIM_TYPES = {
     (0x05, 0x50, 0x25): ("LC-E-DA", "Helvar LED driver (e.g. LC30-E-DA)", True),
     (0x00, 0x49, 0x24): ("492", "Relay unit", True),
+    (0x00, 0x31, 0x18): ("311", "PIR occupancy sensor", False),
+    (0x00, 0x44, 0x50): ("445", "Switch interface", False),
 }
 
 

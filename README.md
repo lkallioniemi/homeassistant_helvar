@@ -12,6 +12,12 @@ the blinds scene mapping (scene 1.1 = down, 1.15 = up), Dutch logbook texts and 
 
 ## Changelog (newest first)
 
+### 0.6.12
+- Occupancy binary sensors for Helvar PIRs and multisensors (311/312/320/321). After discovery,
+  subdevices 1-4 of each reachable sensor are probed with C:151; every subdevice that answers
+  gets an occupancy sensor, polled every 2 s (0 = clear, 1 = motion).
+- Part numbers 311 (PIR) and 445 (switch interface) are recognised.
+
 ### 0.6.11
 - Lights the router reports as missing (state flag 0x04, e.g. fittings replaced but still in the
   Designer configuration) are shown as unavailable. The state is re-read every 5 minutes, so a
